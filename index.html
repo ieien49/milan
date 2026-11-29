@@ -553,6 +553,25 @@ function drawPlaces(){
 function updateLines(){const el=document.getElementById('mlines');if(!el)return;const n=curNet();
  el.innerHTML=n?n.lines.map(l=>{const act=!FOCUS||FOCUS===l.ref;
   return `<button data-a="mline" data-v="${l.ref}" class="lc${FOCUS===l.ref?' sel':''}" style="${act?'background:'+l.col+';border-color:'+l.col+';color:'+(l.ref==='M3'?'#000':'#fff'):''}">${l.ref}</button>`}).join(''):''}
+let ZON=false,ZDATA=null,ZONL=null;
+async function loadZ(){if(ZDATA)return ZDATA;const r=await fetch('quartieri.json');if(!r.ok)throw new Error('HTTP '+r.status);ZDATA=await r.json();return ZDATA}
+function zoneCol(z){const b=num(ZB);if(b>0&&z[1]>b)return null;return z[1]<=600?'#1f7a4d':z[1]<=750?'#e0a100':'#c0392b'}
+function zonePopup(z,nil){const d=document.createElement('div');
+ const add=(t,bold)=>{const e=document.createElement(bold?'b':'div');e.textContent=t;if(!bold)e.style.margin='2px 0';d.appendChild(e)};
+ add(z[0],1);add('Quartier officiel (NIL) : '+nil);add('Chambre simple '+rent(z[1],z[2])+' · lit en double '+rent(z[3],z[4]));
+ add('Leonardo ≈'+z[5]+' min · Bovisa ≈'+z[6]+' min');add(z[10]);add(NT[z[7]][1]);return d}
+async function drawZones(){
+ const lay=ZONL;if(!MAP||!lay)return;lay.clearLayers();
+ if(!ZON){setStatus(statusText());return}
+ let d;try{d=await loadZ()}catch(e){ZON=false;const b=document.querySelector('[data-a=mzones]');if(b)b.classList.remove('on');alert('quartieri.json introuvable ou illisible : '+e.message+'. Dépose-le à côté de index.html.');return}
+ if(!MAP||ZONL!==lay||!ZON)return;
+ d.nil.forEach(n=>{
+  if(n.z<0){L.polygon(n.p,{color:'#888',weight:1,dashArray:'3 4',fillOpacity:0,interactive:false}).addTo(lay).bringToBack();return}
+  const z=ZONES[n.z],c=zoneCol(z);
+  const p=L.polygon(n.p,c?{color:c,weight:1.5,fillColor:c,fillOpacity:.3}:{color:'#888',weight:1,fillColor:'#888',fillOpacity:.12}).addTo(lay);
+  p.bindPopup(()=>zonePopup(z,n.n));p.bringToBack()});
+ const b=num(ZB);
+ setStatus('Quartiers (guide ESN) : vert ≤ 600 €, orange ≤ 750 €, rouge > 750 € pour une chambre simple'+(b>0?' ; gris = au-dessus de '+b+' €':'')+' ; pointillés = hors des 24 zones. Contours : Comune di Milano, open data (CC BY 4.0).')}
 let ADD=false;
 const PC=[{k:'resto',l:'Restaurant / café',s:'Resto',i:'cake',c:'#e67e22'},{k:'shop',l:'Magasin',s:'Magasin',i:'shopping-bag',c:'#2874a6'},{k:'sante',l:'Santé',s:'Santé',i:'heart',c:'#c0392b'},{k:'etudes',l:'Études',s:'Études',i:'academic-cap',c:'#1f7a4d'},{k:'log',l:'Logement',s:'Logement',i:'home-modern',c:'#8e44ad'},{k:'admin',l:'Administration',s:'Admin',i:'building-library',c:'#5d6d7e'},{k:'sortie',l:'Sorties / loisirs',s:'Sorties',i:'ticket',c:'#d81b7a'},{k:'autre',l:'Autre',s:'Autre',i:'map-pin',c:'#34495e'}];
 const PCM={};PC.forEach(c=>PCM[c.k]=c);
@@ -601,7 +620,7 @@ const IC={
  pin:'<svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" stroke="#fff" stroke-width="1"><path d="M12 22s-7-6.2-7-12a7 7 0 1 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.5" fill="#fff" stroke="none"/></svg>'};
 function vMap(){
  return `<div id="mapwrap"><div id="map"></div><div id="mlines"></div>
- <div id="mtools"><button class="mb" data-a="mlocate" aria-label="Me localiser">${IC.loc}</button><button class="mb" data-a="madd" aria-label="Ajouter un lieu">${IC.add}</button><button class="mb" data-a="mfilter" aria-label="Filtrer les lieux">${ic('funnel',22)}</button><button class="mb" data-a="msearch" aria-label="Rechercher">${IC.srch}</button><button class="mb" data-a="mrefresh" aria-label="Recharger le réseau">${ic('arrow-path',22)}</button></div>
+ <div id="mtools"><button class="mb" data-a="mlocate" aria-label="Me localiser">${IC.loc}</button><button class="mb" data-a="madd" aria-label="Ajouter un lieu">${IC.add}</button><button class="mb" data-a="mfilter" aria-label="Filtrer les lieux">${ic('funnel',22)}</button><button class="mb${ZON?' on':''}" data-a="mzones" aria-label="Quartiers">${ic('home-modern',22)}</button><button class="mb" data-a="msearch" aria-label="Rechercher">${IC.srch}</button><button class="mb" data-a="mrefresh" aria-label="Recharger le réseau">${ic('arrow-path',22)}</button></div>
  <div id="mfilt" hidden></div>
  <div id="msearch" hidden><div class="mrow"><input type="text" id="sq" placeholder="Lieu, station, adresse…" autocomplete="off" enterkeyhint="search" style="flex:1;margin:0"><button class="btn" data-a="sgeo" style="width:auto;margin:0;padding:10px 14px">OK</button></div><div id="sres"></div></div>
  <div id="mcross" hidden>${IC.pin}</div>
@@ -613,8 +632,8 @@ function initMap(){
  if(!window.L){el.innerHTML='<p class="sub" style="padding:12px">Leaflet non chargé (fichier leaflet.js manquant ?).</p>';return}
  MAP=L.map(el,{zoomControl:false,renderer:L.canvas({tolerance:10})}).setView(MVIEW?MVIEW.c:[45.4642,9.19],MVIEW?MVIEW.z:12);
  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(MAP);
- SMK=null;NETL=L.layerGroup().addTo(MAP);PLACEL=L.layerGroup().addTo(MAP);
- updateLines();drawNet();drawPlaces();updateFilter();
+ SMK=null;ZONL=L.layerGroup().addTo(MAP);NETL=L.layerGroup().addTo(MAP);PLACEL=L.layerGroup().addTo(MAP);
+ updateLines();drawNet();drawPlaces();updateFilter();drawZones();
  MAP.on('zoomend',restyleStations);
  MAP.on('locationfound',ev=>{if(ME)ME.remove();ME=L.circleMarker(ev.latlng,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(MAP)});
  MAP.on('locationerror',()=>alert('Position indisponible. Vérifie l\'autorisation de localisation pour Safari / l\'app dans Réglages iOS.'));
@@ -669,6 +688,7 @@ document.addEventListener('click',e=>{
  if(a==='mok'){if(!MAP)return;const c=MAP.getCenter(),nm=(prompt('Nom du lieu ?')||'').trim();if(!nm)return;
   S.places.push({id:uid(),name:nm,cat:ADDCAT,lat:Math.round(c.lat*1e5)/1e5,lon:Math.round(c.lng*1e5)/1e5});PFOCUS=null;save();endAdd();drawPlaces();updateFilter();return}
  if(a==='mline'){const r=b.dataset.v;FOCUS=FOCUS===r?null:r;updateLines();drawNet();return}
+ if(a==='mzones'){ZON=!ZON;b.classList.toggle('on',ZON);drawZones();return}
  if(a==='mlocate'){if(MAP)MAP.locate({setView:true,maxZoom:16});return}
  if(a==='mrefresh'){if(confirm('Recharger le réseau depuis OpenStreetMap ?'))fetchNet();return}
  if(a==='msearch'){const e=document.getElementById('msearch');e.hidden=!e.hidden;document.getElementById('mfilt').hidden=true;if(!e.hidden)document.getElementById('sq').focus();return}
