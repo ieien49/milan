@@ -101,10 +101,10 @@ label.l{display:block;font-size:13px;color:var(--mu);margin:0 0 3px}
 .mn b{text-transform:capitalize;font-family:var(--serif);font-size:18px}.mn .x{font-size:28px;padding:0 14px}
 .ic{vertical-align:-.2em;flex:none}
 .mk{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-#app.m{padding-top:calc(env(safe-area-inset-top) + 10px);padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+#app.m{padding-top:calc(env(safe-area-inset-top) + 34px);padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
 html.mapmode,html.mapmode body{overflow:hidden;height:100%;overscroll-behavior:none}
 #mapwrap{position:relative;z-index:0}
-#map{height:calc(100dvh - 106px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:300px;border-radius:24px;box-shadow:var(--sh);z-index:0}
+#map{height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:300px;border-radius:24px;box-shadow:var(--sh);z-index:0}
 #mst{position:absolute;left:10px;bottom:10px;z-index:800;font-size:11px;background:var(--card);color:var(--tx);padding:4px 10px;border-radius:99px;box-shadow:0 1px 4px rgba(0,0,0,.25);max-width:80%}
 #mst:empty{display:none}
 #mlines{position:absolute;top:8px;left:8px;z-index:900;display:flex;gap:4px}
@@ -460,13 +460,12 @@ function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){}}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function say(t){
  if(!('speechSynthesis' in window)){alert('Synthèse vocale indisponible.');return}
- loadVoices();
- const v=VOICES.find(x=>(x.lang||'').replace('_','-').toLowerCase().startsWith('it'));
- if(VOICES.length&&!v){alert('Aucune voix italienne installée sur cet appareil.')}
  const go=()=>{
-  const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=.9;if(v)u.voice=v;
+  const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=.9;
+  let ok=false;u.onstart=()=>{ok=true};
   u.onerror=e=>{if(e.error&&e.error!=='canceled'&&e.error!=='interrupted')alert('Lecture impossible : '+e.error)};
-  UT=u;speechSynthesis.resume();speechSynthesis.speak(u)};
+  UT=u;speechSynthesis.speak(u);
+  setTimeout(()=>{if(!ok&&!speechSynthesis.speaking)alert("Aucun son. Vérifie que l'iPhone n'est pas en mode silencieux et que le volume est levé.")},2500)};
  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,150)}else go()}
 let bm=iso(today()).slice(0,7);
 const CATS=['Loyer','Courses','Restau / bars','Transport','Téléphone / internet','Études','Loisirs / voyages','Santé','Autre'];
