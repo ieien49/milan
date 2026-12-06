@@ -382,6 +382,7 @@ function vSet(){
  <button class="btn s" data-a="json">Exporter (JSON)</button><button class="btn s" data-a="imp">Importer (JSON)</button><button class="btn r" style="margin:0" data-a="reset">Tout effacer</button></div>
  <h2>Urgences en Italie</h2>`;
  EMERG.forEach(([n,l])=>h+=`<a class="card tel" href="tel:${n}"><span>${l}</span><b>${n}</b></a>`);
+ h+='<p class="sub" style="text-align:center;margin-top:18px">Version 8</p>';
  return h}
 // Phrases : [français, italien]. Registre formel (Lei) par défaut.
 const PHR=[
