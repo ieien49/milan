@@ -1,4 +1,4 @@
-const CACHE='milano-v7',TILES='milano-tiles',MAXTILES=600;
+const CACHE='milano-v8',TILES='milano-tiles',MAXTILES=600;
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-512.png','./leaflet.js','./leaflet.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE&&x!==TILES).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -18,7 +18,7 @@ self.addEventListener('fetch',e=>{
     return;
   }
   if(req.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('.html')){
-    e.respondWith(fetch(req).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c))}return r}).catch(()=>caches.match(req).then(h=>h||caches.match('./index.html'))));
+    e.respondWith(fetch(new Request(req.url,{cache:'reload'})).then(r=>{if(r&&r.ok){const c=r.clone();caches.open(CACHE).then(x=>x.put(req,c))}return r}).catch(()=>caches.match(req).then(h=>h||caches.match('./index.html'))));
     return;
   }
   e.respondWith(caches.match(req).then(hit=>{
