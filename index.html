@@ -382,7 +382,7 @@ function vSet(){
  <button class="btn s" data-a="json">Exporter (JSON)</button><button class="btn s" data-a="imp">Importer (JSON)</button><button class="btn r" style="margin:0" data-a="reset">Tout effacer</button></div>
  <h2>Urgences en Italie</h2>`;
  EMERG.forEach(([n,l])=>h+=`<a class="card tel" href="tel:${n}"><span>${l}</span><b>${n}</b></a>`);
- h+='<p class="sub" style="text-align:center;margin-top:18px">Version 8</p>';
+ h+='<p class="sub" style="text-align:center;margin-top:18px">Version 9</p>';
  return h}
 // Phrases : [français, italien]. Registre formel (Lei) par défaut.
 const PHR=[
@@ -459,25 +459,9 @@ function vItal(){return `<input type="text" id="pq" placeholder="Rechercher une 
 let UT=null,VOICES=[];
 function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){}}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-let TOAST=null;
-function toast(m){if(!TOAST){TOAST=document.createElement('div');TOAST.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:20;background:#1d2a22;color:#fff;border-radius:14px;padding:10px 14px;font-size:12px;text-align:center';document.body.appendChild(TOAST)}
- TOAST.textContent=m;TOAST.hidden=false;clearTimeout(TOAST._t);TOAST._t=setTimeout(()=>{TOAST.hidden=true},12000)}
 function say(t){
- const ss=window.speechSynthesis;if(!ss){toast('Synthèse vocale indisponible');return}
- let vs=[];try{vs=ss.getVoices()||[]}catch(e){}
- const it=vs.filter(x=>/^it/i.test(String(x.lang||'').replace('_','-')));
- const pick=it.find(x=>x.localService)||it[0]||null;
- const t0=Date.now(),log=[];let done=false;
- const L=m=>log.push(m+' '+(Date.now()-t0)+'ms');
- const fin=()=>{if(done)return;done=true;toast('Voix it : '+it.length+(pick?' ('+pick.name+')':'')+' · '+log.join(' · '))};
- const run=useVoice=>{
-  const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=.9;if(useVoice&&pick)u.voice=pick;
-  u.onstart=()=>L('démarré');u.onend=()=>{L('fini');fin()};
-  u.onerror=e=>{L('erreur '+e.error);if(e.error!=='canceled'&&e.error!=='interrupted')fin()};
-  UT=u;try{ss.resume()}catch(e){}ss.speak(u)};
- const go=()=>{run(true);
-  setTimeout(()=>{if(!log.some(x=>x.indexOf('démarré')===0)){L('relance sans voix');ss.cancel();setTimeout(()=>run(false),200)}},1500);
-  setTimeout(fin,5000)};
+ const ss=window.speechSynthesis;if(!ss){alert('Synthèse vocale indisponible.');return}
+ const go=()=>{const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=.9;UT=u;ss.speak(u)};
  if(ss.speaking||ss.pending){ss.cancel();setTimeout(go,150)}else go()}
 let bm=iso(today()).slice(0,7);
 const CATS=['Loyer','Courses','Restau / bars','Transport','Téléphone / internet','Études','Loisirs / voyages','Santé','Autre'];
