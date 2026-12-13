@@ -412,10 +412,26 @@ function vVie(){
  return `<div class="tiles">${VIE.map((g,i)=>`<button class="tile" data-a="vtoggle" data-id="${g.id}" style="--tc:${TC[i%TC.length]}"><span class="ico">${ic(g.i,22)}</span><b>${esc(SHORT[g.id]||g.t)}</b><small>${g.zone?ZONES.length+' quartiers':g.l.length+(g.waste?' bacs':g.link?' liens':' fiches')}</small></button>`).join('')}</div>`}
 function vGuide(){
  return hdr('Vivre à Milan','Guide')+`<div class="seg"><button data-a="gsub" data-v="vie" class="${GSUB==='vie'?'on':''}">Pratique</button><button data-a="gsub" data-v="ital" class="${GSUB==='ital'?'on':''}">Italien</button></div>`+(GSUB==='ital'?vItal():vVie())}
+let HRES=[],HMSG='';
+function homeRes(){const el=document.getElementById('hres');if(!el)return;
+ el.innerHTML=HRES.map((r,i)=>`<button class="sr" data-a="hpick" data-id="${i}"><b>${esc(r.n)}</b><span class="d">${esc(r.s)}</span></button>`).join('')+(HMSG?`<div class="d" style="padding:6px 2px">${esc(HMSG)}</div>`:'')}
+async function homeSearch(){
+ const q=((document.getElementById('ha')||{}).value||'').trim();if(q.length<3)return;
+ HRES=[];HMSG='Recherche…';homeRes();
+ try{
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=4&accept-language=fr&countrycodes=it&viewbox=8.9,45.6,9.45,45.3&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  HRES=j.map(x=>({n:x.name||x.display_name.split(',')[0],s:x.display_name,la:+x.lat,lo:+x.lon}));
+  HMSG=HRES.length?'Touche le bon résultat pour l\'enregistrer.':'Aucun résultat. Précise la rue, le numéro et la ville.';
+ }catch(e){HMSG='Recherche impossible : '+e.message}
+ homeRes()}
 function vSet(){
  let h=`<button class="back" data-a="tab" data-v="today">${ic('chevron-left',18)} Accueil</button><div class="hd"><div><div class="kick">Réglages</div><h1>Options</h1></div></div>
  <h2>Dates</h2><div class="card"><label class="l">Arrivée à Milan</label><input type="date" data-c="set" data-f="arrival" value="${S.settings.arrival||''}">
  <label class="l">Fin du semestre / départ</label><input type="date" data-c="set" data-f="departure" value="${S.settings.departure||''}"></div>
+ <h2>Mon logement à Milan</h2><div class="card">${S.settings.home?`<div class="t">${esc(S.settings.home.addr)}</div><div class="d" style="margin:4px 0 10px">Affiché sur la carte (pastille bleue). Enregistré uniquement sur cet appareil.</div>`:'<div class="d" style="margin:0 0 10px">Aucune adresse enregistrée. Elle restera sur cet appareil.</div>'}
+ <input type="text" id="ha" placeholder="Via, numéro, ville" autocomplete="off" enterkeyhint="search"><button class="btn s" data-a="hgeo">Rechercher l'adresse</button><div id="hres"></div>${S.settings.home?'<button class="btn r" style="margin:8px 0 0" data-a="hdel">Supprimer l\'adresse</button>':''}</div>
  <h2>Rappels</h2><div class="card"><button class="btn" style="margin:0" data-a="ics">Exporter vers le Calendrier (.ics)</button></div>
  <h2>Données</h2><div class="card"><div class="d" style="margin:0 0 10px">Dernière sauvegarde : ${S.lastExport?fmt(S.lastExport):'aucune'}</div>
  <button class="btn s" data-a="json">Exporter (JSON)</button><button class="btn s" data-a="imp">Importer (JSON)</button><button class="btn r" style="margin:0" data-a="reset">Tout effacer</button></div>
@@ -617,6 +633,8 @@ function restyleStations(){if(!MAP)return;const st=stStyle(MAP.getZoom());SM.for
 function drawPlaces(){
  if(!MAP||!PLACEL)return;PLACEL.clearLayers();if(PFOCUS&&catCount(PFOCUS)===0)PFOCUS=null;
  const pin=(n,col)=>L.divIcon({html:'<div class="mk" style="background:'+col+'">'+ic(n,16)+'</div>',className:'pin',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-14]});
+ const H=S.settings.home;
+ if(H&&isFinite(H.lat)&&isFinite(H.lon))L.marker([H.lat,H.lon],{icon:L.divIcon({html:'<div class="mk" style="background:#1a73e8;width:36px;height:36px">'+ic('home',20)+'</div>',className:'pin',iconSize:[36,36],iconAnchor:[18,18],popupAnchor:[0,-18]}),zIndexOffset:2000}).addTo(PLACEL).bindPopup(popupFor('Mon logement',H.addr,H.lat,H.lon));
  PRESET.forEach(([n,la,lo])=>L.marker([la,lo],{icon:pin(PCM.etudes.i,PCM.etudes.c),opacity:mo('etudes'),zIndexOffset:zo('etudes')}).addTo(PLACEL).bindPopup(popupFor(n,PCM.etudes.l,la,lo)));
  S.places.forEach(p=>{const c=catOf(p);
   const ex=document.createElement('div');
@@ -696,7 +714,7 @@ const IC={
  pin:'<svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" stroke="#fff" stroke-width="1"><path d="M12 22s-7-6.2-7-12a7 7 0 1 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.5" fill="#fff" stroke="none"/></svg>'};
 function vMap(){
  return `<div id="mapwrap"><div id="map"></div><div id="mlines"></div>
- <div id="mtools"><button class="mb" data-a="mlocate" aria-label="Me localiser">${IC.loc}</button><button class="mb" data-a="madd" aria-label="Ajouter un lieu">${IC.add}</button><button class="mb" data-a="mfilter" aria-label="Filtrer les lieux">${ic('funnel',22)}</button><button class="mb${ZON?' on':''}" data-a="mzones" aria-label="Quartiers">${ic('home-modern',22)}</button><button class="mb" data-a="msearch" aria-label="Rechercher">${IC.srch}</button><button class="mb" data-a="mrefresh" aria-label="Recharger le réseau">${ic('arrow-path',22)}</button></div>
+ <div id="mtools"><button class="mb" data-a="mlocate" aria-label="Me localiser">${IC.loc}</button>${S.settings.home?`<button class="mb" data-a="mhome" aria-label="Mon logement">${ic('home',22)}</button>`:''}<button class="mb" data-a="madd" aria-label="Ajouter un lieu">${IC.add}</button><button class="mb" data-a="mfilter" aria-label="Filtrer les lieux">${ic('funnel',22)}</button><button class="mb${ZON?' on':''}" data-a="mzones" aria-label="Quartiers">${ic('home-modern',22)}</button><button class="mb" data-a="msearch" aria-label="Rechercher">${IC.srch}</button><button class="mb" data-a="mrefresh" aria-label="Recharger le réseau">${ic('arrow-path',22)}</button></div>
  <div id="mfilt" hidden></div>
  <div id="msearch" hidden><div class="mrow"><input type="text" id="sq" placeholder="Lieu, station, adresse…" autocomplete="off" enterkeyhint="search" style="flex:1;margin:0"><button class="btn" data-a="sgeo" style="width:auto;margin:0;padding:10px 14px">OK</button></div><div id="sres"></div></div>
  <div id="mcross" hidden>${IC.pin}</div>
@@ -766,6 +784,10 @@ document.addEventListener('click',e=>{
  if(a==='mline'){const r=b.dataset.v;FOCUS=FOCUS===r?null:r;updateLines();drawNet();return}
  if(a==='mzones'){ZON=!ZON;b.classList.toggle('on',ZON);drawZones();return}
  if(a==='mlocate'){if(MAP)MAP.locate({setView:true,maxZoom:16});return}
+ if(a==='mhome'){const H=S.settings.home;if(MAP&&H)MAP.setView([H.lat,H.lon],Math.max(MAP.getZoom(),16));return}
+ if(a==='hgeo'){homeSearch();return}
+ if(a==='hpick'){const r=HRES[Number(id)];if(!r)return;S.settings.home={addr:r.s,lat:Math.round(r.la*1e5)/1e5,lon:Math.round(r.lo*1e5)/1e5};HRES=[];HMSG='';save();render();return}
+ if(a==='hdel'){if(confirm('Supprimer l\'adresse du logement ?')){delete S.settings.home;save();render()}return}
  if(a==='mrefresh'){if(confirm('Recharger le réseau depuis OpenStreetMap ?'))fetchNet();return}
  if(a==='msearch'){const e=document.getElementById('msearch');e.hidden=!e.hidden;document.getElementById('mfilt').hidden=true;if(!e.hidden)document.getElementById('sq').focus();return}
  if(a==='sgeo'){geoSearch();return}
@@ -793,7 +815,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='pq'){q=e.target.value;document.getElementById('plist').innerHTML=plist()}});
 document.addEventListener('input',e=>{if(e.target.id==='sq'){SQ=e.target.value;drawSearch()}});
-document.addEventListener('keydown',e=>{if(e.target.id==='sq'&&e.key==='Enter'){e.preventDefault();geoSearch()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='sq'&&e.key==='Enter'){e.preventDefault();geoSearch()}if(e.target.id==='ha'&&e.key==='Enter'){e.preventDefault();homeSearch()}});
 document.addEventListener('input',e=>{if(e.target.id==='zb'){ZB=e.target.value;document.getElementById('zlist').innerHTML=zlist()}});
 document.addEventListener('change',e=>{if(e.target.id==='zc'){ZC=e.target.value;document.getElementById('zlist').innerHTML=zlist()}});
 document.getElementById('imp').addEventListener('change',e=>{
