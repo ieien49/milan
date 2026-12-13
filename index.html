@@ -69,6 +69,10 @@ details>summary.more{color:var(--mu);font-size:13px;margin-top:8px}
 .hero .hn.sm{font-size:32px}
 .hero .hs{opacity:.88;font-size:14px}
 .hero .sky{position:absolute;left:0;right:0;bottom:6px;width:100%;height:76px;pointer-events:none}
+.dict{margin:0 0 18px;text-align:center;padding:16px 18px}
+.dict .dk{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:6px}
+.dict .di{font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.3}
+.dict .df{font-size:13px;opacity:.7;margin-top:6px}
 .tri{position:absolute;left:0;right:0;bottom:0;height:6px;display:flex}
 .tri i{flex:1}.tri i:nth-child(1){background:#19c070}.tri i:nth-child(2){background:#F7F3EA}.tri i:nth-child(3){background:#CD212A}
 .bar{height:8px;border-radius:6px;background:var(--ac2);overflow:hidden}
@@ -214,11 +218,44 @@ function hero(){
  const n=diff(a);
  if(n>0)return `<div class="hero"><div class="hk">Milano ti aspetta</div><b class="hn">J-${n}</b><div class="hs">${fmt(a)}</div>${SK}</div>`;
  return `<div class="hero"><div class="hk">Benvenuto a Milano</div><b class="hn">Jour ${1-n}</b><div class="hs">${dp&&diff(dp)>=0?diff(dp)+' jours avant la fin du semestre':'depuis le '+fmt(a)}</div>${SK}</div>`}
+const DICT=[
+["Chi bene comincia è a metà dell'opera.","Bien commencé est à moitié fait."],
+["Paese che vai, usanza che trovi.","Pays où tu vas, coutume que tu trouves."],
+["Chi tardi arriva male alloggia.","Qui arrive tard est mal logé."],
+["Chi va piano va sano e va lontano.","Qui va doucement va sûrement et va loin."],
+["Roma non fu costruita in un giorno.","Rome ne s'est pas faite en un jour."],
+["L'appetito vien mangiando.","L'appétit vient en mangeant."],
+["Chi cerca trova.","Qui cherche trouve."],
+["Sbagliando s'impara.","On apprend en se trompant."],
+["Tra il dire e il fare c'è di mezzo il mare.","Entre dire et faire, il y a la mer."],
+["Chi dorme non piglia pesci.","Qui dort n'attrape pas de poissons."],
+["Dopo la pioggia viene il sereno.","Après la pluie, le beau temps."],
+["Chi trova un amico trova un tesoro.","Qui trouve un ami trouve un trésor."],
+["Chi non risica non rosica.","Qui ne risque rien n'a rien."],
+["Natale con i tuoi, Pasqua con chi vuoi.","Noël en famille, Pâques avec qui tu veux."],
+["A tavola non si invecchia.","À table, on ne vieillit pas."],
+["Chi fa da sé fa per tre.","Qui fait par soi-même fait pour trois."],
+["Una rondine non fa primavera.","Une hirondelle ne fait pas le printemps."],
+["Ogni lasciata è persa.","Occasion manquée, occasion perdue."],
+["Fidarsi è bene, non fidarsi è meglio.","Faire confiance c'est bien, se méfier c'est mieux."],
+["Aiutati che Dio t'aiuta.","Aide-toi, le ciel t'aidera."],
+["Il mattino ha l'oro in bocca.","Le matin a l'or en bouche."],
+["Meglio tardi che mai.","Mieux vaut tard que jamais."],
+["Ride bene chi ride ultimo.","Rit bien qui rit le dernier."],
+["Il lupo perde il pelo ma non il vizio.","Le loup perd son poil mais pas son vice."],
+["Tutte le strade portano a Roma.","Tous les chemins mènent à Rome."],
+["Casa mia, casa mia, per piccina che tu sia, tu mi sembri una badia.","Chez moi, même petit, c'est un palais."]
+];
+function dicton(){
+ const a=S.settings.arrival;
+ const w=(a&&diff(a)<=0)?Math.floor(-diff(a)/7):0;
+ const [it,fr]=DICT[w%DICT.length];
+ return `<div class="card dict"><div class="dk">Proverbio della settimana</div><div class="di">« ${esc(it)} »</div><div class="df">${esc(fr)}</div></div>`}
 function vToday(){
  const all=items().filter(i=>i.due&&!i.done).sort((x,y)=>x.due<y.due?-1:x.due>y.due?1:0);
  const g=[['En retard',i=>diff(i.due)<0],['Cette semaine',i=>diff(i.due)>=0&&diff(i.due)<=7],['Ce mois-ci',i=>diff(i.due)>7&&diff(i.due)<=30]];
  const d=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
- let h=hdr(d,'Ciao Milano')+hero()+backupBanner(),shown=0;
+ let h=hdr(d,'Ciao Milano')+hero()+dicton()+backupBanner(),shown=0;
  g.forEach(([n,f])=>{const l=all.filter(f);if(l.length){shown+=l.length;h+=`<h2>${n}</h2>`+l.map(itemRow).join('')}});
  if(!shown)h+=`<div class="empty">${ic('star',30,true)}<div>Tout est calme</div></div>`;
  const later=all.length-shown;
