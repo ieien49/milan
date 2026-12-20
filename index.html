@@ -136,6 +136,7 @@ html.mapmode,html.mapmode body{overflow:hidden;height:100%;overscroll-behavior:n
 .sr .d{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pin{font-size:22px;line-height:26px;text-align:center;background:none;border:0}
 .leaflet-popup-content{color:#222}.leaflet-popup-content a{color:#008C45}
+#mini{position:relative;z-index:0;height:240px;border-radius:20px;box-shadow:var(--sh);margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -417,8 +418,20 @@ function zlist(){
  if(ZC==='L')l.sort((x,y)=>x.tl-y.tl);else if(ZC==='B')l.sort((x,y)=>x.tb-y.tb);
  if(!l.length)return'<p class="sub">Aucun quartier à ce budget.</p>';
  return l.map(zoneRow).join('')}
+let MINI=null;
+const miniBlock=()=>'<div id="mini"></div><button class="btn s" data-a="mexc" data-v="all">Voir toutes les excursions sur la grande carte</button>';
+const excRow=(x,i)=>vieRow(Object.assign({e:i},x));
+function initMini(){
+ const el=document.getElementById('mini');if(!el||!window.L)return;
+ const M=[45.4642,9.19];
+ MINI=L.map(el,{zoomControl:false,scrollWheelZoom:false,dragging:!L.Browser.mobile});
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,crossOrigin:true,attribution:'© OpenStreetMap'}).addTo(MINI);
+ L.circleMarker(M,{radius:8,color:'#fff',weight:2,fillColor:'#CD212A',fillOpacity:1}).addTo(MINI).bindPopup('Milan');
+ EXC.forEach(x=>L.circleMarker([x[1],x[2]],{radius:7,color:'#fff',weight:2,fillColor:'#16a085',fillOpacity:1}).addTo(MINI).bindPopup(popupFor(x[0],x[3],x[1],x[2])));
+ MINI.fitBounds(EXC.map(x=>[x[1],x[2]]).concat([M]),{padding:[20,20]});
+ setTimeout(()=>{if(MINI)MINI.invalidateSize()},250)}
 function vieRow(x){
- const chips=(x.t?(x.tel?`<a class="chip" href="tel:${x.tel}">${ic('phone',14)}${esc(x.t)}</a>`:`<span class="chip">${esc(x.t)}</span>`):'')
+ const chips=(x.e!=null?`<button class="chip" style="border:0" data-a="mexc" data-v="${x.e}">${ic('map',14)}Carte</button>`:'')+(x.t?(x.tel?`<a class="chip" href="tel:${x.tel}">${ic('phone',14)}${esc(x.t)}</a>`:`<span class="chip">${esc(x.t)}</span>`):'')
   +(x.m?`<a class="chip" href="https://maps.apple.com/?q=${encodeURIComponent(x.m)}" target="_blank" rel="noopener">${ic('map-pin',14)}Plan</a>`:'');
  const has=x.a||x.h||x.note||x.v;
  return `<div class="card"><div class="t">${esc(x.n)}${dot(x.v)}</div>${chips?`<div>${chips}</div>`:''}`
@@ -432,7 +445,7 @@ const TC=['#008C45','#CD212A','#C9822B','#1F5FA8','#6B8E23','#8E3B6E','#2A7F7F',
 function vVie(){
  if(GV){const g=VIE.find(x=>x.id===GV)||VIE[0];
   let h=`<button class="back" data-a="vtoggle" data-id="${g.id}">${ic('chevron-left',18)} Guide</button><h2 class="gt">${esc(SHORT[g.id]||g.t)}</h2>`;
-  if(g.zone)h+=zoneCtl()+`<div id="zlist">${zlist()}</div>`;else h+=g.l.map(g.waste?wasteRow:g.link?linkRow:vieRow).join('');
+  if(g.zone)h+=zoneCtl()+`<div id="zlist">${zlist()}</div>`;else h+=(g.id==='exc'?miniBlock():'')+g.l.map(g.waste?wasteRow:g.link?linkRow:g.id==='exc'?excRow:vieRow).join('');
   if(g.notes&&!g.zone&&!g.link)h+=`<details class="card"><summary class="t">Bon à savoir</summary>${g.notes.map(n=>`<div class="d">${esc(n)}</div>`).join('')}</details>`;
   return h}
  return `<div class="tiles">${VIE.map((g,i)=>`<button class="tile" data-a="vtoggle" data-id="${g.id}" style="--tc:${TC[i%TC.length]}"><span class="ico">${ic(g.i,22)}</span><b>${esc(SHORT[g.id]||g.t)}</b><small>${g.zone?ZONES.length+' quartiers':g.l.length+(g.waste?' bacs':g.link?' liens':' fiches')}</small></button>`).join('')}</div>`}
@@ -463,7 +476,7 @@ function vSet(){
  <button class="btn s" data-a="json">Exporter (JSON)</button><button class="btn s" data-a="imp">Importer (JSON)</button><button class="btn r" style="margin:0" data-a="reset">Tout effacer</button></div>
  <h2>Urgences en Italie</h2>`;
  EMERG.forEach(([n,l])=>h+=`<a class="card tel" href="tel:${n}"><span>${l}</span><b>${n}</b></a>`);
- h+='<p class="sub" style="text-align:center;margin-top:18px">Version 10</p>';
+ h+='<p class="sub" style="text-align:center;margin-top:18px">Version 11</p>';
  return h}
 // Phrases : [français, italien]. Registre formel (Lei) par défaut.
 const PHR=[
@@ -766,11 +779,11 @@ function backupBanner(){
  if(n!==null&&n<=14)return'';
  return `<button class="pill" data-a="json">${ic('arrow-path',14)} Sauvegarder mes données</button>`}
 function render(){
- const y=window.scrollY;if(MAP){saveView();MAP.remove();MAP=null;ME=null;ADD=false}
+ const y=window.scrollY;if(MINI){MINI.remove();MINI=null}if(MAP){saveView();MAP.remove();MAP=null;ME=null;ADD=false}
  document.getElementById('app').innerHTML={today:vToday,check:vCheck,budget:vBudget,guide:vGuide,set:vSet,map:vMap}[tab]();document.getElementById('app').className=tab==='map'?'m':'';document.documentElement.classList.toggle('mapmode',tab==='map');
  document.getElementById('nav').innerHTML=[['today','home','Accueil'],['map','map','Carte'],['check','clipboard-document-check','Démarches'],['guide','building-library','Guide'],['budget','banknotes','Budget']]
   .map(([k,i,l])=>`<button data-a="tab" data-v="${k}" class="${tab===k?'on':''}">${ic(i,24)}${l}</button>`).join('');
- window.scrollTo(0,y);if(tab==='map')initMap()}
+ window.scrollTo(0,y);if(tab==='map')initMap();else if(tab==='guide'&&GV==='exc'&&GSUB==='vie')initMini()}
 async function outFile(name,text,mime){
  const f=new File([text],name,{type:mime});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
@@ -797,6 +810,7 @@ document.addEventListener('click',e=>{
  if(a==='restoretask'){const o=Object.assign({},S.tasks[id]);delete o.hidden;S.tasks[id]=o;save();render();return}
  if(a==='deltask'){if(confirm('Supprimer cette démarche ?')){S.tasks[id]=Object.assign({},S.tasks[id],{hidden:true});save();render()}return}
  if(a==='delcustom'){S.custom=S.custom.filter(c=>c.id!==id);save();render();return}
+ if(a==='mexc'){const v=b.dataset.v,x=v==='all'?null:EXC[Number(v)];PFOCUS='exc';MVIEW=x?{c:[x[1],x[2]],z:11}:{c:[45.2,9.9],z:6};tab='map';window.scrollTo(0,0);render();return}
  if(a==='mnav'){const[y,m]=bm.split('-').map(Number);const x=new Date(y,m-1+Number(b.dataset.v),1);bm=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');render();return}
  if(a==='addexp'){const am=num(document.getElementById('ea').value),d=document.getElementById('ed').value,n=Math.max(1,parseInt(document.getElementById('es').value)||1);
   if(!(am>0)||!d){alert('Montant et date requis.');return}
