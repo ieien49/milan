@@ -476,7 +476,7 @@ function vSet(){
  <button class="btn s" data-a="json">Exporter (JSON)</button><button class="btn s" data-a="imp">Importer (JSON)</button><button class="btn r" style="margin:0" data-a="reset">Tout effacer</button></div>
  <h2>Urgences en Italie</h2>`;
  EMERG.forEach(([n,l])=>h+=`<a class="card tel" href="tel:${n}"><span>${l}</span><b>${n}</b></a>`);
- h+='<p class="sub" style="text-align:center;margin-top:18px">Version 11</p>';
+ h+='<p class="sub" style="text-align:center;margin-top:18px">Version 12</p>';
  return h}
 // Phrases : [français, italien]. Registre formel (Lei) par défaut.
 const PHR=[
@@ -710,7 +710,7 @@ async function drawZones(){
 let ADD=false;
 const PC=[{k:'resto',l:'Restaurant / café',s:'Resto',i:'cake',c:'#e67e22'},{k:'shop',l:'Magasin',s:'Magasin',i:'shopping-bag',c:'#2874a6'},{k:'sante',l:'Santé',s:'Santé',i:'heart',c:'#c0392b'},{k:'etudes',l:'Études',s:'Études',i:'academic-cap',c:'#1f7a4d'},{k:'log',l:'Logement',s:'Logement',i:'home-modern',c:'#8e44ad'},{k:'admin',l:'Administration',s:'Admin',i:'building-library',c:'#5d6d7e'},{k:'sortie',l:'Sorties / loisirs',s:'Sorties',i:'ticket',c:'#d81b7a'},{k:'exc',l:'Excursion',s:'Excursions',i:'map',c:'#16a085'},{k:'autre',l:'Autre',s:'Autre',i:'map-pin',c:'#34495e'}];
 const PCM={};PC.forEach(c=>PCM[c.k]=c);
-let PFOCUS=null,ADDCAT='resto';
+let PFOCUS=null,ADDCAT='resto',PREV=null;
 const mo=k=>!PFOCUS||PFOCUS===k?1:.3,zo=k=>PFOCUS===k?1000:0;
 function catOf(p){return PCM[p.cat]||PCM.autre}
 function catCount(k){let n=S.places.filter(p=>catOf(p).k===k).length;if(k==='etudes')n+=PRESET.length;if(k==='exc')n+=EXC.length;return n}
@@ -719,7 +719,7 @@ function updateCats(){const el=document.getElementById('mcats');if(!el)return;
 function updateFilter(){const el=document.getElementById('mfilt');if(!el)return;
  const used=PC.filter(c=>catCount(c.k)>0);
  el.innerHTML=used.map(c=>{const vis=!PFOCUS||PFOCUS===c.k;return `<button class="cc${PFOCUS===c.k?' sel':''}" data-a="mcat" data-v="${c.k}" style="${vis?'background:'+c.c+';border-color:'+c.c+';color:#fff':''}">${ic(c.i,16)}${c.s} ${catCount(c.k)}</button>`}).join('')||'<span class="d">Aucun lieu</span>';
- const f=document.querySelector('[data-a=mfilter]');if(f)f.classList.toggle('on',!!PFOCUS)}
+ const f=document.querySelector('[data-a=mfilter]');if(f)f.classList.toggle('on',!!PFOCUS);const xb=document.querySelector('[data-a=mexcmap]');if(xb)xb.classList.toggle('on',PFOCUS==='exc')}
 let SQ='',SRES=[],SMK=null;
 function localHits(q){
  q=q.trim().toLowerCase();if(q.length<2)return[];
@@ -752,10 +752,11 @@ const IC={
  loc:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
  add:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.6-6-10a6 6 0 1 1 12 0c0 4.4-6 10-6 10z"/><path d="M12 8.5v5M9.5 11h5"/></svg>',
  ref:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',
+ exc:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"/></svg>',
  pin:'<svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" stroke="#fff" stroke-width="1"><path d="M12 22s-7-6.2-7-12a7 7 0 1 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="10" r="2.5" fill="#fff" stroke="none"/></svg>'};
 function vMap(){
  return `<div id="mapwrap"><div id="map"></div><div id="mlines"></div>
- <div id="mtools"><button class="mb" data-a="mlocate" aria-label="Me localiser">${IC.loc}</button>${S.settings.home?`<button class="mb" data-a="mhome" aria-label="Mon logement">${ic('home',22)}</button>`:''}<button class="mb" data-a="madd" aria-label="Ajouter un lieu">${IC.add}</button><button class="mb" data-a="mfilter" aria-label="Filtrer les lieux">${ic('funnel',22)}</button><button class="mb${ZON?' on':''}" data-a="mzones" aria-label="Quartiers">${ic('home-modern',22)}</button><button class="mb" data-a="msearch" aria-label="Rechercher">${IC.srch}</button><button class="mb" data-a="mrefresh" aria-label="Recharger le réseau">${ic('arrow-path',22)}</button></div>
+ <div id="mtools"><button class="mb" data-a="mlocate" aria-label="Me localiser">${IC.loc}</button>${S.settings.home?`<button class="mb" data-a="mhome" aria-label="Mon logement">${ic('home',22)}</button>`:''}<button class="mb" data-a="madd" aria-label="Ajouter un lieu">${IC.add}</button><button class="mb" data-a="mfilter" aria-label="Filtrer les lieux">${ic('funnel',22)}</button><button class="mb${PFOCUS==='exc'?' on':''}" data-a="mexcmap" aria-label="Excursions">${IC.exc}</button><button class="mb${ZON?' on':''}" data-a="mzones" aria-label="Quartiers">${ic('home-modern',22)}</button><button class="mb" data-a="msearch" aria-label="Rechercher">${IC.srch}</button><button class="mb" data-a="mrefresh" aria-label="Recharger le réseau">${ic('arrow-path',22)}</button></div>
  <div id="mfilt" hidden></div>
  <div id="msearch" hidden><div class="mrow"><input type="text" id="sq" placeholder="Lieu, station, adresse…" autocomplete="off" enterkeyhint="search" style="flex:1;margin:0"><button class="btn" data-a="sgeo" style="width:auto;margin:0;padding:10px 14px">OK</button></div><div id="sres"></div></div>
  <div id="mcross" hidden>${IC.pin}</div>
@@ -811,6 +812,10 @@ document.addEventListener('click',e=>{
  if(a==='deltask'){if(confirm('Supprimer cette démarche ?')){S.tasks[id]=Object.assign({},S.tasks[id],{hidden:true});save();render()}return}
  if(a==='delcustom'){S.custom=S.custom.filter(c=>c.id!==id);save();render();return}
  if(a==='mexc'){const v=b.dataset.v,x=v==='all'?null:EXC[Number(v)];PFOCUS='exc';MVIEW=x?{c:[x[1],x[2]],z:11}:{c:[45.2,9.9],z:6};tab='map';window.scrollTo(0,0);render();return}
+ if(a==='mexcmap'){if(!MAP)return;
+  if(PFOCUS==='exc'){PFOCUS=null;if(PREV){MAP.setView(PREV.c,PREV.z);PREV=null}}
+  else{const c=MAP.getCenter();PREV={c:[c.lat,c.lng],z:MAP.getZoom()};PFOCUS='exc';MAP.fitBounds(EXC.map(x=>[x[1],x[2]]).concat([[45.4642,9.19]]),{padding:[30,30]})}
+  drawPlaces();updateFilter();return}
  if(a==='mnav'){const[y,m]=bm.split('-').map(Number);const x=new Date(y,m-1+Number(b.dataset.v),1);bm=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');render();return}
  if(a==='addexp'){const am=num(document.getElementById('ea').value),d=document.getElementById('ed').value,n=Math.max(1,parseInt(document.getElementById('es').value)||1);
   if(!(am>0)||!d){alert('Montant et date requis.');return}
