@@ -68,7 +68,7 @@ details>summary.more{color:var(--mu);font-size:13px;margin-top:8px}
 .hero .hn{display:block;font-family:var(--serif);font-size:64px;line-height:1.05;font-weight:700;margin:4px 0 2px;letter-spacing:-.02em}
 .hero .hn.sm{font-size:32px}
 .hero .hs{opacity:.88;font-size:14px}
-.hero .sky{position:absolute;left:0;right:0;bottom:6px;width:100%;height:76px;pointer-events:none}
+.hero .sky{position:absolute;left:0;right:0;bottom:6px;width:100%;height:76px;pointer-events:none;overflow:visible}
 .dict{margin:0 0 18px;text-align:center;padding:16px 18px}
 .dict .dk{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:6px}
 .dict .di{font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.3}
@@ -217,7 +217,26 @@ function items(){
  TPL.forEach(t=>{const st=S.tasks[t.id]||{};if(st.hidden)return;o.push({key:'task-'+t.id,kind:'task',id:t.id,title:t.title,due:dueOf(t),done:!!st.done,v:t.v})});
  S.custom.forEach(c=>o.push({key:'c-'+c.id,kind:'custom',id:c.id,title:c.title,due:c.due||'',done:!!c.done}));
  return o}
-const SKY='<svg class="sky" viewBox="0 0 400 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="rgba(255,255,255,.13)"><rect x="0" y="60" width="30" height="30"/><rect x="28" y="50" width="22" height="40"/><rect x="60" y="64" width="40" height="26"/><rect x="300" y="55" width="30" height="35"/><rect x="335" y="62" width="25" height="28"/><rect x="365" y="48" width="35" height="42"/></g><g fill="rgba(0,0,0,.26)"><rect x="70" y="44" width="26" height="46"/><rect x="310" y="22" width="16" height="68"/><rect x="345" y="32" width="14" height="58"/><polygon points="346,32 352,8 358,32"/><rect x="140" y="50" width="120" height="40"/><polygon points="140,50 200,32 260,50"/><polygon points="146,50 149,24 152,50"/><polygon points="160,50 163,18 166,50"/><polygon points="174,50 177,14 180,50"/><polygon points="188,50 191,10 194,50"/><polygon points="196,34 200,4 204,34"/><circle cx="200" cy="3" r="2.6"/><polygon points="206,50 209,10 212,50"/><polygon points="220,50 223,14 226,50"/><polygon points="234,50 237,18 240,50"/><polygon points="248,50 251,24 254,50"/></g></svg>';
+const SKP=[[17,54],[30,50],[45,44],[57,38],[69,44],[84,50],[100,54],[105,58]];
+const skpy=x=>{for(let i=1;i<SKP.length;i++)if(x<=SKP[i][0]){const a=SKP[i-1],b=SKP[i];return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}return 58};
+const SKD=[];for(let x=19;x<=103;x+=4.2)if(Math.abs(x-57)>2.5)SKD.push(+x.toFixed(1));
+const skar=(x,n,st,y,h)=>{let d='';for(let i=0;i<n;i++){const w=st-1.6;d+='M'+(x+i*st)+' '+y+'v-'+h+'a'+w/2+' '+w/2+' 0 0 1 '+w+' 0v'+h}return d};
+const sksp=(x,b,t)=>'M'+(x-1.3)+' '+b+'L'+x+' '+t+'L'+(x+1.3)+' '+b;
+const SKY='<svg class="sky" viewBox="0 0 400 90" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'
++'<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1" stroke-opacity=".8">'
++'<path d="M-300 88H700"/>'
++'<path d="M17 88V54L30 50 45 44 57 38 69 44 84 50 100 54 105 58V88"/>'
++'<path d="'+SKD.map(x=>sksp(x,skpy(x),skpy(x)-(8+4*(1-Math.abs(x-57)/40)))).join('')+sksp(57,38,24)+'M57 24V21"/>'
++'<path d="M45 88v-8a3 3 0 0 1 6 0v8M54 88v-12a3.5 3.5 0 0 1 7 0v12M63 88v-8a3 3 0 0 1 6 0v8"/>'
++'<path d="M105 71H160V88M113 71V63L121 55 129 63V71"/><path d="'+skar(106,8,6.6,88,5.5)+'"/>'
++'<path d="M159 88V58H225V88M157 58H227M182 58V54H201V58M183 88V74a8.5 8.5 0 0 1 17 0V88"/><path d="'+skar(161,3,7.3,88,9)+skar(203,3,7.3,88,9)+'"/>'
++'<path d="M225 69H307V88M257 69V63H272V69M258 63a6.5 6.5 0 0 1 13 0M263 56.5V52H266V56.5M264.5 52V46M263 48.5h3M279 69V57H292V69"/><path d="'+skar(227,12,6.5,88,5)+'"/>'
++'<path d="M300 88V42L311 31 316 34V88M310 31L311 17 312 31M320 88V50L336 48V88M339 88V58H355V88M366 88V62Q367 56 384 53V88M322 88C336 80 372 79 392 88"/>'
++'</g>'
++'<g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="1" stroke-opacity=".4">'
++'<path d="'+SKD.concat([57]).map(x=>'M'+x+' '+skpy(x).toFixed(1)+'V88').join('')+'M305 88V40M310 88V33M323.5 88V49.5M327 88V49M330.5 88V48.5M347 88V58M370 88V59.5M374 88V57M378 88V55"/>'
++'<path stroke-dasharray="1.4 2.6" d="M20 72H102M20 62H102M106 77H159M161 65H223M227 75H305M280 62H291"/>'
++'</g></svg>';
 const dot=v=>v?'<i class="dot" title="À vérifier"></i>':'';
 function hdr(k,t){return `<div class="hd"><div><div class="kick">${esc(k)}</div><h1>${esc(t)}</h1></div><button class="gear" data-a="tab" data-v="set" aria-label="Options">${ic('cog-6-tooth',22)}</button></div>`}
 function itemRow(i){
@@ -476,7 +495,7 @@ function vSet(){
  <button class="btn s" data-a="json">Exporter (JSON)</button><button class="btn s" data-a="imp">Importer (JSON)</button><button class="btn r" style="margin:0" data-a="reset">Tout effacer</button></div>
  <h2>Urgences en Italie</h2>`;
  EMERG.forEach(([n,l])=>h+=`<a class="card tel" href="tel:${n}"><span>${l}</span><b>${n}</b></a>`);
- h+='<p class="sub" style="text-align:center;margin-top:18px">Version 12</p>';
+ h+='<p class="sub" style="text-align:center;margin-top:18px">Version 13</p>';
  return h}
 // Phrases : [français, italien]. Registre formel (Lei) par défaut.
 const PHR=[
